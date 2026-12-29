@@ -4,24 +4,23 @@ from collections import defaultdict
 import re
 import sys
 
-def key(n: str) -> "tuple[str, str|None]":
+def key(n: str) -> "tuple[str, str]":
     # print(n)
     match = re.match(r"(\d+)([A-Z]?)", n)
     if match is None:
-        print(f"Error parsing {n}")
-        return (n, None)
+        raise Exception(f"Error parsing {n}")
     # print(match)
     # print(match.groups())
     return match.groups()
 
-def combine_same_number(nr: str, suffixes: "list[str]") -> "list[str]":
+def combine_same_number(nr: str, suffixes_: "set[str]") -> "list[str]":
     s = []
-    if "" in suffixes:
+    if "" in suffixes_:
         s += [nr]
-        suffixes = [sfx for sfx in suffixes if sfx != ""]
-    if not suffixes:
+        suffixes_.remove("")
+    if not suffixes_:
         return s
-    suffixes.sort()
+    suffixes = sorted(suffixes_)
     print(suffixes)
     i = 0
     while i < len(suffixes):
@@ -38,7 +37,7 @@ def combine_same_number(nr: str, suffixes: "list[str]") -> "list[str]":
         i += 1
     return s
 
-def combine_numbers(m: dict) -> str:
+def combine_numbers(m: dict[str, set[str]]) -> str:
     s = []
     for k, v in sorted(m.items(), key=lambda kv: int(kv[0])):
         s.extend(combine_same_number(k, v))
@@ -47,10 +46,10 @@ def combine_numbers(m: dict) -> str:
 
 def main(numberstr: str) -> str:
     numbers = numberstr.split(";")
-    m = {}
+    m: dict[str, set[str]] = {}
     for n in numbers:
         nr, suffix = key(n)
-        m.setdefault(nr, []).append(suffix)
+        m.setdefault(nr, set()).add(suffix)
     print(m)
     return combine_numbers(m)
     # return ";".join(
@@ -69,9 +68,9 @@ def main2(path: str):
             if status != "InGebruik":
                 continue
             street = row["straatnm"]
-            numbers = streets[street]
+            numbers: dict[str, set[str]] = streets[street]
             nr, suffix = key(row["huisnr"])
-            numbers.setdefault(nr, []).append(suffix)
+            numbers.setdefault(nr, set()).add(suffix)
     for street, numbers in streets.items():
         print(f"""\
 addr:street={street}
