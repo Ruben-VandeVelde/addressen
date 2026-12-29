@@ -17,7 +17,7 @@ def main(i: str):
         f"-o={fn_out}",
         "--csv-headline",
         "--out-csv",
-        '--csv="@id addr:street addr:housenumber addr:unit"',
+        '--csv="@id addr:street addr:street_official addr:housenumber addr:unit"',
         f"{i}",
     ]
     print(" ".join(args))

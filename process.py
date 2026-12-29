@@ -5,7 +5,8 @@ from collections import defaultdict
 import re
 import sys
 
-rgx = re.compile(r"\s*([0-9]+)([A-Z]+)\s*")
+nr_rgx = re.compile(r"^[\s0-9A-Z;-]*$")
+rgx = re.compile(r"^\s*([0-9]+)([A-Z]+)\s*$")
 
 def interpolate(street, fr, to):
     try:
@@ -27,13 +28,12 @@ def interpolate(street, fr, to):
         for suffix in [chr(i) for i in range(ord(fl), ord(tl) + 1)]:
             yield fn + suffix
 
-def housenumbers(row):
-    street = row["addr:street"].lower()
-    unit = row["addr:unit"]
-    nr = row["addr:housenumber"]
+def housenumbers(street, nr, unit):
+    if not nr_rgx.match(nr):
+        raise Exception(f"nr {nr} does not match regex")
     if unit:
         if ";" in nr or "-" in nr:
-            print(f"ERROR {row}")
+            raise Exception(f"unit presnet and nr {nr} contains multiple values")
         else:
             yield nr + unit
         return
@@ -45,7 +45,7 @@ def housenumbers(row):
         elif len(nrs2) == 2:
             yield from interpolate(street, *nrs2)
         else:
-            print(f"ERROR {row}")
+            raise Exception(f"too many values when splitting on '-': {n}")
 
 
 def readosm(osm: str, addresses: defaultdict[str, set[str]]):
@@ -53,11 +53,13 @@ def readosm(osm: str, addresses: defaultdict[str, set[str]]):
         reader = csv.DictReader(csvfile, delimiter='\t')
         for row in reader:
             try:
-                street = row["addr:street"].lower()
-                addresses[street].update(housenumbers(row))
+                street = (row["addr:street_official"] or row["addr:street"]).lower()
+                nr = row["addr:housenumber"]
+                unit = row["addr:unit"]
+                addresses[street].update(housenumbers(street, nr, unit))
             except Exception as e:
                 print(f"ERROR {row}")
-                raise e
+                continue
 
 def main(crab: str, osm: str):
     addresses: defaultdict[str, set[str]] = defaultdict(set)
